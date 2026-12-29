@@ -197,6 +197,8 @@ function parseComments(c) {
   return {tags: m ? m[1].split(',').map(s => s.trim()).filter(Boolean) : [], note: m ? c.slice(m[0].length) : c};
 }
 
+function keyHint() { $('akey').placeholder = cfg.key ? 'Clé enregistrée sur ce téléphone' : ''; }
+
 function status(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
 
 function comments() {
@@ -308,7 +310,7 @@ $('savecfg').addEventListener('click', () => {
   try { localStorage.setItem('humeur.cfg', JSON.stringify(cfg)); } catch (e) {}
   const list = [...new Set($('taglist').value.split(',').map(clean).filter(Boolean))];
   tagList = list.length ? list : DEFAULT_TAGS; saveTags(); $('taglist').value = tagList.join(', ');
-  $('akey').value = ''; $('settings').open = false;
+  $('akey').value = ''; keyHint(); $('settings').open = false;
   if (dirty()) paint(); else load();
 });
 document.addEventListener('visibilitychange', () => {
@@ -423,6 +425,7 @@ $('tEntry').addEventListener('click', () => setView('entry'));
 $('tStats').addEventListener('click', () => setView('stats'));
 
 $('aid').value = cfg.id || '';
+keyHint();
 $('taglist').value = tagList.join(', ');
 load();
 if (location.hash === '#stats') setView('stats');

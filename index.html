@@ -37,6 +37,7 @@ h2{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--soft)}
 .tags button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags button{min-height:40px;padding:6px 12px;border-radius:20px}
+.tags .add{border-style:dashed;color:var(--soft);background:none}
 textarea,input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:76px;resize:vertical}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -86,6 +87,9 @@ footer div{max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:cente
     <label for="akey">Clé API Intervals</label>
     <input id="akey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
     <p class="small">Sur intervals.icu : Réglages, tout en bas, section « Developer Settings ». La clé reste sur ce téléphone et n'est envoyée qu'à intervals.icu.</p>
+    <label for="taglist">Étiquettes, séparées par des virgules</label>
+    <textarea id="taglist" autocapitalize="sentences"></textarea>
+    <p class="small">Ajoute, retire ou réordonne tes étiquettes ici. Celles déjà enregistrées dans Intervals ne sont pas modifiées.</p>
     <button type="button" class="btn" id="savecfg">Enregistrer les réglages</button>
   </details>
 </main>
@@ -110,7 +114,11 @@ const FIELDS = [
   {k: 'sleepQuality', l: 'Qualité du sommeil', o: ['Génial', 'Bien', 'Moyen', 'Mal']},
   {k: 'hydration', l: 'Hydratation', o: ['Bien', 'OK', 'Mal', 'Mauvais']}
 ];
-const TAGS = ['Travail', 'Vélo', 'Sport', 'Famille', 'Amis', 'Sommeil', 'Dos', 'Écrans', 'Météo', 'Repos'];
+const DEFAULT_TAGS = ['Travail', 'Vélo', 'Sport', 'Famille', 'Amis', 'Sommeil', 'Dos', 'Écrans', 'Météo', 'Repos'];
+const clean = s => String(s).replace(/[\[\],]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
+let tagList = DEFAULT_TAGS;
+try { const t = JSON.parse(localStorage.getItem('humeur.tags')); if (Array.isArray(t)) tagList = t; } catch (e) {}
+const saveTags = () => { try { localStorage.setItem('humeur.tags', JSON.stringify(tagList)); } catch (e) {} };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
@@ -137,7 +145,9 @@ function dirty() {
 
 function paint() {
   document.querySelectorAll('#fields button').forEach(b => b.setAttribute('aria-pressed', cur[b.dataset.k] === +b.dataset.v));
-  document.querySelectorAll('#tags button').forEach(b => b.setAttribute('aria-pressed', tags.has(b.dataset.t)));
+  const all = [...new Set([...tagList, ...tags])];
+  $('tags').innerHTML = all.map(t => `<button type="button" data-t="${esc(t)}" aria-pressed="${tags.has(t)}">${esc(t)}</button>`).join('')
+    + '<button type="button" class="add" id="addtag" aria-label="Ajouter une étiquette">+ Ajouter</button>';
   $('d0').setAttribute('aria-pressed', day === 0);
   $('d1').setAttribute('aria-pressed', day === 1);
 }
@@ -145,7 +155,6 @@ function paint() {
 $('fields').innerHTML = FIELDS.map(f => `<section class="${f.main ? 'main' : ''}"><h2>${esc(f.l)}</h2><div class="opts">${
   f.o.map((o, i) => `<button type="button" data-k="${f.k}" data-v="${i + 1}" aria-pressed="false">${esc(o)}</button>`).join('')
 }</div></section>`).join('');
-$('tags').innerHTML = TAGS.map(t => `<button type="button" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('');
 
 $('fields').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -155,7 +164,14 @@ $('fields').addEventListener('click', e => {
 });
 $('tags').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  tags.has(b.dataset.t) ? tags.delete(b.dataset.t) : tags.add(b.dataset.t);
+  if (b.id === 'addtag') {
+    const t = clean(prompt('Nouvelle étiquette') || '');
+    if (!t) return;
+    if (!tagList.includes(t)) { tagList = [...tagList, t]; saveTags(); $('taglist').value = tagList.join(', '); }
+    tags.add(t);
+  } else {
+    tags.has(b.dataset.t) ? tags.delete(b.dataset.t) : tags.add(b.dataset.t);
+  }
   paint(); status('');
 });
 
@@ -225,13 +241,17 @@ $('save').addEventListener('click', save);
 $('savecfg').addEventListener('click', () => {
   cfg = {id: $('aid').value.trim(), key: $('akey').value.trim() || cfg.key || ''};
   try { localStorage.setItem('humeur.cfg', JSON.stringify(cfg)); } catch (e) {}
-  $('akey').value = ''; $('settings').open = false; load();
+  const list = [...new Set($('taglist').value.split(',').map(clean).filter(Boolean))];
+  tagList = list.length ? list : DEFAULT_TAGS; saveTags(); $('taglist').value = tagList.join(', ');
+  $('akey').value = ''; $('settings').open = false;
+  if (dirty()) paint(); else load();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && day === 0 && shown !== dstr(new Date()) && !dirty()) load();
 });
 
 $('aid').value = cfg.id || '';
+$('taglist').value = tagList.join(', ');
 load();
 }
 </script>

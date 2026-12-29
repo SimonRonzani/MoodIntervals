@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon humeur</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Humeur">
+<meta name="theme-color" content="#1d1426">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f2ee,#1d1426);--panel:light-dark(#fff,#2a1f36);--line:light-dark(#e3d8d1,#3d2f4d);--ink:light-dark(#1d1426,#f4eef8);--soft:light-dark(#6d5f78,#b9a9c9);--acc:#ff6b5b;--on:#1d1426}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 120px)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:34px;line-height:1.05;margin:0}
+#date{color:var(--soft);margin:4px 0 0;text-transform:capitalize}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:10px 14px;border-radius:9px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+section{margin:0 0 18px}
+h2{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--soft)}
+.main h2{font-size:22px;color:var(--ink);line-height:1.15}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.opts button,.tags button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:46px;padding:6px 4px;overflow-wrap:anywhere}
+.main .opts button{min-height:64px;font-size:17px;font-weight:600}
+.opts button[aria-pressed=true],.tags button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{min-height:40px;padding:6px 12px;border-radius:20px}
+textarea,input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;color:var(--soft);min-height:44px;display:flex;align-items:center}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0 6px}
+.small{font-size:13px;color:var(--soft);margin:10px 0 0}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;min-height:50px;padding:0 18px;background:var(--ink);color:var(--bg);margin-top:12px}
+footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(env(safe-area-inset-bottom) + 12px)}
+footer div{max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center}
+#save{flex:none;font:inherit;font-size:17px;font-weight:700;border:0;border-radius:14px;min-height:54px;padding:0 26px;background:var(--acc);color:var(--on)}
+#save:disabled{opacity:.5}
+#status{font-size:14px;color:var(--soft)}
+#status.err{color:var(--acc)}
+@media(prefers-reduced-motion:no-preference){button{transition:background .12s,color .12s}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Mon humeur</h1>
+      <p id="date"></p>
+    </div>
+    <div class="seg" role="group" aria-label="Jour">
+      <button type="button" id="d1" aria-pressed="false">Hier</button>
+      <button type="button" id="d0" aria-pressed="true">Aujourd'hui</button>
+    </div>
+  </header>
+
+  <div id="fields"></div>
+
+  <section>
+    <h2>Ce qui a pesé sur ta journée</h2>
+    <div class="tags" id="tags"></div>
+  </section>
+
+  <section>
+    <h2>Note (facultatif)</h2>
+    <textarea id="note" placeholder="Un mot sur ta journée"></textarea>
+  </section>
+
+  <details id="settings">
+    <summary>Réglages</summary>
+    <label for="aid">Identifiant athlète Intervals</label>
+    <input id="aid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="i123456">
+    <label for="akey">Clé API Intervals</label>
+    <input id="akey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="small">Sur intervals.icu : Réglages, tout en bas, section « Developer Settings ». La clé reste sur ce téléphone et n'est envoyée qu'à intervals.icu.</p>
+    <button type="button" class="btn" id="savecfg">Enregistrer les réglages</button>
+  </details>
+</main>
+
+<footer>
+  <div>
+    <button type="button" id="save">Enregistrer</button>
+    <span id="status" role="status"></span>
+  </div>
+</footer>
+
+<script>
+{
+const API = 'https://intervals.icu/api/v1/athlete/';
+const FIELDS = [
+  {k: 'mood', l: 'Comment tu te sens ?', o: ['Génial', 'Bien', 'OK', 'Grincheux'], main: true},
+  {k: 'motivation', l: 'Motivation', o: ['Extrême', 'Haute', 'Moyenne', 'Faible']},
+  {k: 'stress', l: 'Stress', o: ['Faible', 'Moyen', 'Haut', 'Extrême']},
+  {k: 'fatigue', l: 'Fatigue', o: ['Faible', 'Moyenne', 'Haute', 'Extrême']},
+  {k: 'soreness', l: 'Douleur', o: ['Faible', 'Moyenne', 'Haute', 'Extrême']},
+  {k: 'injury', l: 'Blessure', o: ['Aucune', 'Tiraillement', 'Mal', 'Blessé']},
+  {k: 'sleepQuality', l: 'Qualité du sommeil', o: ['Génial', 'Bien', 'Moyen', 'Mal']},
+  {k: 'hydration', l: 'Hydratation', o: ['Bien', 'OK', 'Mal', 'Mauvais']}
+];
+const TAGS = ['Travail', 'Vélo', 'Sport', 'Famille', 'Amis', 'Sommeil', 'Dos', 'Écrans', 'Météo', 'Repos'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+let cfg = {};
+try { cfg = JSON.parse(localStorage.getItem('humeur.cfg') || '{}'); } catch (e) {}
+let day = 0, loaded = {}, cur = {}, tags = new Set(), loadedComments = '', shown = '';
+
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dateOf = () => { const d = new Date(); d.setDate(d.getDate() - day); return d; };
+const auth = () => 'Basic ' + btoa('API_KEY:' + cfg.key);
+const url = () => API + encodeURIComponent(cfg.id) + '/wellness/' + shown;
+
+function status(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+
+function comments() {
+  const t = [...tags];
+  return ((t.length ? '[' + t.join(', ') + '] ' : '') + $('note').value.trim()).trim();
+}
+
+function dirty() {
+  return FIELDS.some(f => cur[f.k] !== loaded[f.k]) || comments() !== loadedComments;
+}
+
+function paint() {
+  document.querySelectorAll('#fields button').forEach(b => b.setAttribute('aria-pressed', cur[b.dataset.k] === +b.dataset.v));
+  document.querySelectorAll('#tags button').forEach(b => b.setAttribute('aria-pressed', tags.has(b.dataset.t)));
+  $('d0').setAttribute('aria-pressed', day === 0);
+  $('d1').setAttribute('aria-pressed', day === 1);
+}
+
+$('fields').innerHTML = FIELDS.map(f => `<section class="${f.main ? 'main' : ''}"><h2>${esc(f.l)}</h2><div class="opts">${
+  f.o.map((o, i) => `<button type="button" data-k="${f.k}" data-v="${i + 1}" aria-pressed="false">${esc(o)}</button>`).join('')
+}</div></section>`).join('');
+$('tags').innerHTML = TAGS.map(t => `<button type="button" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('');
+
+$('fields').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const v = +b.dataset.v;
+  cur[b.dataset.k] = cur[b.dataset.k] === v ? null : v;
+  paint(); status('');
+});
+$('tags').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tags.has(b.dataset.t) ? tags.delete(b.dataset.t) : tags.add(b.dataset.t);
+  paint(); status('');
+});
+
+async function load() {
+  shown = dstr(dateOf());
+  $('date').textContent = dateOf().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
+  loaded = {}; cur = {}; tags = new Set(); loadedComments = ''; $('note').value = '';
+  FIELDS.forEach(f => { loaded[f.k] = null; cur[f.k] = null; });
+  paint();
+  if (!cfg.id || !cfg.key) {
+    $('settings').open = true; $('aid').value = cfg.id || '';
+    status('Renseigne ton identifiant et ta clé API dans les réglages.', true);
+    return;
+  }
+  status('Chargement…');
+  try {
+    const r = await fetch(url(), {headers: {Authorization: auth()}});
+    if (r.status === 401 || r.status === 403) return status('Clé API ou identifiant refusé.', true);
+    if (r.ok) {
+      const j = await r.json();
+      FIELDS.forEach(f => { const v = j[f.k]; loaded[f.k] = v == null ? null : +v; cur[f.k] = loaded[f.k]; });
+      loadedComments = j.comments || '';
+      const m = /^\[([^\]]*)\]\s*/.exec(loadedComments);
+      if (m) m[1].split(',').map(s => s.trim()).filter(Boolean).forEach(t => tags.add(t));
+      $('note').value = m ? loadedComments.slice(m[0].length) : loadedComments;
+    } else if (r.status !== 404) {
+      return status('Erreur ' + r.status + ' au chargement.', true);
+    }
+    paint(); status('');
+  } catch (e) {
+    status('Pas de connexion à intervals.icu.', true);
+  }
+}
+
+async function save() {
+  if (!cfg.id || !cfg.key) { $('settings').open = true; return status('Réglages manquants.', true); }
+  const body = {id: shown};
+  FIELDS.forEach(f => { if (cur[f.k] !== loaded[f.k]) body[f.k] = cur[f.k]; });
+  const c = comments();
+  if (c !== loadedComments) body.comments = c;
+  if (Object.keys(body).length === 1) return status('Rien de nouveau à enregistrer.');
+  $('save').disabled = true; status('Envoi…');
+  try {
+    const r = await fetch(url(), {method: 'PUT', headers: {Authorization: auth(), 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (r.status === 401 || r.status === 403) status('Clé API ou identifiant refusé.', true);
+    else if (!r.ok) status('Erreur ' + r.status + ', rien enregistré.', true);
+    else {
+      loaded = {...cur}; loadedComments = c;
+      const n = new Date();
+      status('Enregistré à ' + pad(n.getHours()) + 'h' + pad(n.getMinutes()));
+    }
+  } catch (e) {
+    status('Pas de connexion, rien enregistré.', true);
+  }
+  $('save').disabled = false;
+}
+
+function switchDay(d) {
+  if (d === day) return;
+  if (dirty() && !confirm('Changer de jour sans enregistrer ?')) return;
+  day = d; load();
+}
+
+$('d0').addEventListener('click', () => switchDay(0));
+$('d1').addEventListener('click', () => switchDay(1));
+$('save').addEventListener('click', save);
+$('savecfg').addEventListener('click', () => {
+  cfg = {id: $('aid').value.trim(), key: $('akey').value.trim() || cfg.key || ''};
+  try { localStorage.setItem('humeur.cfg', JSON.stringify(cfg)); } catch (e) {}
+  $('akey').value = ''; $('settings').open = false; load();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && day === 0 && shown !== dstr(new Date()) && !dirty()) load();
+});
+
+$('aid').value = cfg.id || '';
+load();
+}
+</script>
+</body>
+</html>
